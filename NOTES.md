@@ -675,3 +675,15 @@ t >= cap; the callers size cap to the positions they run". That was true before 
 asks for a proof that `t < cap`, so such a push does not compile. The comment shipped in `bend-ml-llama@0.1.0.0`, which
 is permanent; it gets fixed with the next real change to the package (a comment alone is not worth a new version), as
 with bend-ml's `bmv` comment.
+
+## 2026-10-14: downstream phone diagnostics (OMP-collected)
+
+Independent Android / Arch ARM proot measurements on the user's existing Tern/OmaLauncher session, not the Intel
+reference machine or the remote dot/factory worker. Native ARM toolchain compatibility, opt-in shape/owned-reader
+experiments, strict bit/token/affinity gates and serialized measurement tooling are recorded in
+[`REPORT.md`](REPORT.md); public receipts and reproduction are in [`bench/phone/`](bench/phone/README.md).
+
+The released model, reduction order, cache API and proofs remain unchanged. Neither the band-depth candidate nor
+the grouped reader was promoted; unreadable temperature and unisolated proot/cache loading remain explicit limits.
+Renan Vinícius (@nuxyel) retains credit for the original implementation, proofs and upstream baselines.
+

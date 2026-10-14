@@ -6,7 +6,7 @@ DIR := data/$(MODEL)
 export PATH := $(HOME)/.bend/bin:$(HOME)/.elan/bin:$(PATH)
 PY := reference/.venv/bin/python
 
-.PHONY: setup prep laws check bits bench media
+.PHONY: setup prep laws check bits bench media phone-check
 
 setup:            ## install the pinned Bend and Lean if missing, create the Python venv
 	scripts/setup.sh
@@ -47,3 +47,8 @@ bench:            ## one line: ms per token by the program's own clock, failing 
 
 media:            ## regenerate the README images from docs/media/outputs/ and numbers.json (needs node, ffmpeg, Brave)
 	scripts/make_media.sh
+
+phone-check:      ## diagnostic contracts and experiment proofs; no timed runs or model downloads
+	$(PY) -m unittest discover -s reference -p 'test_phone*.py' -v
+	$(PY) -m unittest discover -s reference -p test_latency_report.py -v
+	for f in demo/phone_gen.bend demo/phone_matvec.bend demo/phone_blocks.bend; do bend $$f --verdict || exit $$?; done

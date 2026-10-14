@@ -39,6 +39,9 @@ jobs:
       - name: Set up (Bend 2.0.37, Lean 4.34.0, Python venv)
         run: make setup
 
+      - name: Check downstream diagnostic contracts and experiment proofs
+        run: make phone-check
+
       - name: Prepare SmolLM2-135M
         run: make prep
 

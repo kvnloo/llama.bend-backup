@@ -363,6 +363,8 @@ def main():
         if out.exists():
             status(out, {'state': 'interrupted', 'raw_attempts_preserved': True})
         return 130
+    except BlockingIOError:
+        parser.exit(1, 'autoresearch already has an active service lease; use status or stop\n')
     except (OSError, ValueError, KeyError, StopIteration) as error:
         if out.exists():
             status(out, {'state': 'halted_error', 'error': str(error)})

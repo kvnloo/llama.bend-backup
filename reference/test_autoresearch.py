@@ -1,13 +1,16 @@
 """Screening is never confirmation; failed mechanisms cannot be rescued by pooling."""
 from pathlib import Path
+import fcntl
 import json
 import tempfile
+import signal
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from phone_autoresearch import decision, candidate_bank, load_plan
+from phone_autoresearch import decision, candidate_bank, load_plan, main
 from campaign_runner import canonical_hash
 
 
@@ -59,6 +62,20 @@ class ResearchDecisionTests(unittest.TestCase):
             (root / 'plan.json').write_text(json.dumps(original | {'primary': 'peak_rss'}))
             with self.assertRaises(ValueError):
                 load_plan(root)
+
+    def test_duplicate_service_refusal_preserves_active_progress(self):
+        self.addCleanup(signal.signal, signal.SIGTERM, signal.getsignal(signal.SIGTERM))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            active = {'state': 'running', 'candidate': 'full-mask-four-workers'}
+            (root / 'status.json').write_text(json.dumps(active))
+            with (root / 'service.lock').open('a') as lease:
+                fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with patch('phone_autoresearch.require_phone'), patch.object(sys, 'argv', ['research', 'run', '--out', str(root)]):
+                    with self.assertRaises(SystemExit) as failure:
+                        main()
+            self.assertEqual(failure.exception.code, 1)
+            self.assertEqual(json.loads((root / 'status.json').read_text()), active)
 
 
 if __name__ == '__main__':

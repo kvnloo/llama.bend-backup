@@ -149,3 +149,16 @@ Prepare two downstream **drafts**, not edits to the independently active issue-#
 2. Results: local `perf/phone-arm64`, stacked on diagnostics; body `bench/phone/draft-results.md`. Contains measured evidence and explicit rejection/visibility limits.
 
 Before any remote write, the parent must independently verify live authorization, destination `kvnloo/llama.bend`, current PR/branch ownership and **exact live base/head**. The cached baseline/source receipts cannot authorize a push or prove current remote heads. If PR #2 or the desired base moved, reconcile locally and recheck affected source before publication; do not blindly update shared PR #2, force-push, target upstream, or publish BendHub packages. The workspace-local handoff contains exact branch IDs and a git bundle for transport; [bench/phone/README.md](bench/phone/README.md) contains offline reanalysis and native reproduction commands.
+
+## 2026-10-15 continuation: original-generator worker confirmation
+
+Separate [continuation report and receipts](bench/phone/2026-10-15/REPORT.md), tested code
+`67a7ee49439231bed560420fb05089ac3882db76`, branch `perf/phone-thread-confirm`.
+The current phone session allowed CPUs 0–7; this comparison deliberately imposed the old four-core mask on
+both eight-worker and four-worker arms. It does not establish the current full-phone optimum.
+
+Twenty additional randomized native trials passed reference-token, paired chosen-logit-bit and observed-affinity
+checks. Both conservative decode gates remained false; no production default was promoted. The old six-phase
+corpus and original two branch refs remain intact, and old summary output was verified byte-identical.
+These trials are separate from the historical 249-trial corpus, bringing retained campaign trials to 269
+without claiming additional distinct matrix configurations or thermal qualification.

@@ -1,0 +1,120 @@
+{
+  "environment": "Android / Arch ARM proot",
+  "codeHead": "67a7ee49439231bed560420fb05089ac3882db76",
+  "previousResultsHead": "ccf355377a609bdc2316781f4f7c56a73a9b1408",
+  "preflight": {
+    "allowedCpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "benchmarkImposedMask": [
+      0,
+      1,
+      4,
+      5
+    ],
+    "uid": 10756,
+    "capabilities": "none",
+    "tracer": "libproot.so",
+    "parent": "tern-bin",
+    "observedKernelBuild": "#1 SMP PREEMPT Tue Aug 11 06:32:03 UTC 2026"
+  },
+  "sourceSnapshotSha256": {
+    "llama/main.bend": "f81058e75475bff87a7497c2f5395caf90438518ca4066589205d30dbf4551f7",
+    "demo/gen.bend": "8eb6a0986872d1ed0daf4fb264e4d52c495ee94917630cba38204fe380cf2e54",
+    "scripts/phone_bench.py": "38c94f9451b821378443b06c390b58430105bdc8923f862ccce14dc98ffcdcb0",
+    "scripts/latency_report.py": "2f6b97b3c15622c9c84e55b96bec6044a068d80b659fc17c3e505b910e525625",
+    "demo/phone_gen.bend": "395a58b78c82b62db0877ec2bb18eaa3d7159347c591f466c76d28c849f32604",
+    "demo/phone_matvec.bend": "d872a9a492d00f59a8309cd77436ee8203ba02f1883eb65ed984811a4ef995fb",
+    "demo/phone_blocks.bend": "8a8ec709f6d334cb34a75791c8d07ce8d7c9f63fec14707363b9bdcde1d7a596"
+  },
+  "analysisSourceSha256": {
+    "scripts/phone_summary.py": "5ac26e44ca6966b2c5f2d32a5a29bc3ac48a74462b831c191bfccc26c32211b1",
+    "scripts/phone_campaign.py": "6ff12e3d913e3925217cdeb6a805b3d17221eeccc622c880d330e65ffc8be351"
+  },
+  "executableSha256": "c53979f5f69193d55d50eb59ad4c052a1354265a1259211042f50fee99a7bcf5",
+  "oracleArtifact": {
+    "path": "../2026-10-14/oracles.tar.gz",
+    "sha256": "9f4cf1dfa25ede8a1e5da886ecfd6cbf5d683b7c755ba48d4392cedc5a2bba21"
+  },
+  "profile": {
+    "firstObservedUtc": "2026-10-15T05:32:30.730044+00:00",
+    "lastObservedUtc": "2026-10-15T05:55:00.804080+00:00",
+    "peakRssRangeKiB": [
+      755400,
+      798544
+    ],
+    "sampledFrequencyRangeKHz": {
+      "policy0KHz": [
+        1555200,
+        3532800
+      ],
+      "policy6KHz": [
+        1017600,
+        4473600
+      ]
+    },
+    "sampledTemperatureRangeMilliC": {},
+    "allAffinitiesHeld": true
+  },
+  "artifacts": {
+    "thread-confirm.jsonl.gz": {
+      "sha256": "3b80483932d5c1ead44e96035db1ef62c2f29678144a7a18933a2c6f431512c1",
+      "uncompressedSha256": "0ecac600a0528047f707d2dc67a6c3d12a0054cb0248c7844e7a99ecbf0bb57a"
+    },
+    "summary.json": {
+      "sha256": "16083d87bcdf691f9b87f7a7957f60a15c9a1c859ce142e49e8deac4bc36fbb0"
+    },
+    "native-output.tar.gz": {
+      "sha256": "b49497ea094b8829e7be8686edb00cb0b1a5e795aaabad966f6fb4969089fd1c",
+      "membersSha256": {
+        "phone/logs/20261015T053230-27402a99.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053230-27402a99.stdout": "d3244ee9c5acb85a1aa34b9c82e8eaf04d27500232a1316c461f30b52a1438ff",
+        "phone/logs/20261015T053256-83113f40.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053256-83113f40.stdout": "d8eccd3faf18f4f9201f3fe64e12802274c889c9f7738cbc4a1e9de90bd6c678",
+        "phone/logs/20261015T053329-0189e660.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053329-0189e660.stdout": "d521c462165a189827b9e9fcef39d29052e5e9061983006875b9c02bf2f6bba3",
+        "phone/logs/20261015T053404-d459e494.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053404-d459e494.stdout": "e0f3c94dc0d7224efbb9e06ba7cfb5fb9a0a769996a07a0dfd2f9aa1a639e2e4",
+        "phone/logs/20261015T053441-4d347bf6.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053441-4d347bf6.stdout": "d1f46f80d38ad7efb57c078b4291537967a9c7406cccacea93cef5e5ec7ee32c",
+        "phone/logs/20261015T053524-d7c3b495.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053524-d7c3b495.stdout": "3e86a5c83484e36e0c4b72c9d82014dac6de777bb578d86df94e6363c008bca0",
+        "phone/logs/20261015T053559-ebbf7b9f.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053559-ebbf7b9f.stdout": "283d58324765d117aa25c825a58979029f143ed4745288428434dc8f67a643c5",
+        "phone/logs/20261015T053643-5de28122.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053643-5de28122.stdout": "67117e93003b2ed1365c618e4d7390aac834174ac87093ff34b1228b55e6990f",
+        "phone/logs/20261015T053716-5aea07ce.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053716-5aea07ce.stdout": "a5f29e3d7a5222eaef0d12acaa86972769f66150c2466bc2c287bca7e8a021a0",
+        "phone/logs/20261015T053748-6e51826d.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053748-6e51826d.stdout": "2bf2d462492da987a78eb9562309a5695b7f7edb281f6cdce7e0935bf7a205bd",
+        "phone/logs/20261015T053822-517bd49d.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T053822-517bd49d.stdout": "442a4618a9568e150bf203610b5eaaa61c1a4d05b54b1d2bbc3ed0b14eb7e0e6",
+        "phone/logs/20261015T054029-9372d906.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T054029-9372d906.stdout": "e7b06d463f967ccf4d992386d063104e9603b78974b6607b241683d9c3eb7295",
+        "phone/logs/20261015T054232-a991cc84.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T054232-a991cc84.stdout": "5d4495663007e215d1fa582213708befe7b77356561d2f1681783530c8c627c0",
+        "phone/logs/20261015T054457-e8e7b862.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T054457-e8e7b862.stdout": "7927dc49af7b4f23a046ef358dd7513f77520505bd146bc7a8ab12fd951a8adf",
+        "phone/logs/20261015T054648-adaec5c2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T054648-adaec5c2.stdout": "35dec4c2bd4e15675a8cec2d31905012ea73371b9877507bffa14405fa599a23",
+        "phone/logs/20261015T054822-1f53b70a.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T054822-1f53b70a.stdout": "06911d4677c5983455fb70baf53e4dd42e557580c57bb499666137908a939db4",
+        "phone/logs/20261015T055003-6c98b5a6.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T055003-6c98b5a6.stdout": "4c871c688aba45b05297a898cf6388e863443c4d30562d7e041c7639488778bd",
+        "phone/logs/20261015T055141-f637c15b.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T055141-f637c15b.stdout": "a65cb81a653e75cd80ce53556ab0eeb700a118d916e39ec1a1a03a0dfd692f63",
+        "phone/logs/20261015T055320-0e6bc3b7.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T055320-0e6bc3b7.stdout": "6494b16f73b3b53d7a918ae07d7b33fc40380fe4646d0d8fc688fe0979a10da2",
+        "phone/logs/20261015T055500-7058e46b.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "phone/logs/20261015T055500-7058e46b.stdout": "ae399a92b2530d0bf0fdd58a161b2344f1c7d7ba9bfdd82634106d474fb03dee"
+      }
+    }
+  }
+}

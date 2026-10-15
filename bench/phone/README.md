@@ -106,3 +106,28 @@ make bits
 Freshly saving and comparing bits proves repeatability of the unchanged native baseline, not historical-version equivalence. Existing reference `make check` proves the actual PyTorch behavior. Paired confirmation additionally compares chosen-logit bits and IDs across experimental arms. Only 135M is covered; the released numeric kernel was not changed.
 
 No result should be promoted merely because a single minimum or pooled median looks favorable. Both recorded decode gates failed, temperature was unavailable and loading was not separated from proot/caches. Keep production defaults unchanged unless new controlled, correctness-preserving evidence meets the downstream acceptance criteria.
+
+## Separate fixed-mask worker confirmation
+
+The resumed campaign compares the **original** `.scratch/gen` at eight workers (A) versus four (B), with both
+arms explicitly restricted to CPUs 0,1,4,5. Preflight on 2026-10-15 allowed all CPUs 0–7, unlike the earlier
+app restriction: this is therefore a deliberately imposed mask, not the current whole-phone optimum.
+
+```sh
+reference/.venv/bin/python scripts/phone_campaign.py thread-confirm
+reference/.venv/bin/python scripts/phone_summary.py \
+  --thread-confirm .scratch/phone/thread-confirm.jsonl \
+  --output .scratch/phone/thread-summary.json
+```
+
+This phase refuses to append to an existing nonempty thread-confirm file. Preserve that file before a new
+campaign; do not combine interrupted campaigns to manufacture five pairs. The original six phase files and
+their summary remain unchanged.
+
+Standalone analysis requires exactly five A/B pairs at each of 128/512 tokens; one executable/source identity,
+model directory, prompt and fixed affinity; correct worker labels; and complete reference-checked token/bit
+counts. Unknown observed affinity or changed bits prevent qualification. The old six-phase summary CLI retains
+its previous output, verified byte-for-byte against the archived corpus.
+
+No wrapper loader or mathematical kernel is changed for this comparison. Results still include proot and output
+overhead; a paired decode threshold is not thermal qualification or permission to publish.

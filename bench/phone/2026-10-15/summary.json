@@ -1,0 +1,82 @@
+{
+  "environment": "Android / Arch ARM proot",
+  "acceptedTrials": 20,
+  "recordSha256": "0ecac600a0528047f707d2dc67a6c3d12a0054cb0248c7844e7a99ecbf0bb57a",
+  "comparison": {
+    "controlThreads": 8,
+    "candidateThreads": 4,
+    "executableSha256": "c53979f5f69193d55d50eb59ad4c052a1354265a1259211042f50fee99a7bcf5",
+    "sourceHead": "67a7ee49439231bed560420fb05089ac3882db76",
+    "sourceHashes": {
+      "/root/workspace/llama.bend/llama/main.bend": "f81058e75475bff87a7497c2f5395caf90438518ca4066589205d30dbf4551f7",
+      "/root/workspace/llama.bend/demo/gen.bend": "8eb6a0986872d1ed0daf4fb264e4d52c495ee94917630cba38204fe380cf2e54",
+      "/root/workspace/llama.bend/scripts/phone_bench.py": "38c94f9451b821378443b06c390b58430105bdc8923f862ccce14dc98ffcdcb0",
+      "/root/workspace/llama.bend/scripts/latency_report.py": "2f6b97b3c15622c9c84e55b96bec6044a068d80b659fc17c3e505b910e525625",
+      "/root/workspace/llama.bend/demo/phone_gen.bend": "395a58b78c82b62db0877ec2bb18eaa3d7159347c591f466c76d28c849f32604",
+      "/root/workspace/llama.bend/demo/phone_matvec.bend": "d872a9a492d00f59a8309cd77436ee8203ba02f1883eb65ed984811a4ef995fb",
+      "/root/workspace/llama.bend/demo/phone_blocks.bend": "8a8ec709f6d334cb34a75791c8d07ce8d7c9f63fec14707363b9bdcde1d7a596"
+    },
+    "requestedCpus": [
+      0,
+      1,
+      4,
+      5
+    ],
+    "prompt_tokens": 4
+  },
+  "confirm": [
+    {
+      "tokens": 128,
+      "pairs": 5,
+      "controlMedianMs": 177.504,
+      "candidateMedianMs": 163.102,
+      "pairedImprovementPercent": [
+        30.31100822798474,
+        8.113619974761125,
+        24.92712702285333,
+        32.030100175663485,
+        -14.09866712826726
+      ],
+      "medianPairedImprovementPercent": 24.92712702285333,
+      "minPairedImprovementPercent": -14.09866712826726,
+      "maxPairedImprovementPercent": 32.030100175663485,
+      "chosenLogitBitsAndTokensIdentical": true,
+      "controlLoadMedianS": 12.192,
+      "candidateLoadMedianS": 12.22,
+      "controlPeakRssMedianKiB": 760872,
+      "candidatePeakRssMedianKiB": 755584,
+      "allAffinitiesHeld": true,
+      "meetsFivePercentPairedDecodeThreshold": false
+    },
+    {
+      "tokens": 512,
+      "pairs": 5,
+      "controlMedianMs": 168.072,
+      "candidateMedianMs": 165.885,
+      "pairedImprovementPercent": [
+        3.8625278803528,
+        25.754799458676157,
+        7.42479413584655,
+        0.4972587785069087,
+        8.419289061661564
+      ],
+      "medianPairedImprovementPercent": 7.42479413584655,
+      "minPairedImprovementPercent": 0.4972587785069087,
+      "maxPairedImprovementPercent": 25.754799458676157,
+      "chosenLogitBitsAndTokensIdentical": true,
+      "controlLoadMedianS": 12.825,
+      "candidateLoadMedianS": 12.663,
+      "controlPeakRssMedianKiB": 798232,
+      "candidatePeakRssMedianKiB": 791564,
+      "allAffinitiesHeld": true,
+      "meetsFivePercentPairedDecodeThreshold": false
+    }
+  ],
+  "limitations": [
+    "Fixed CPUs 0,1,4,5: eight workers oversubscribe this imposed mask, not the whole phone.",
+    "Current preflight allowed CPUs 0-7; this does not measure the best full-eight-core configuration.",
+    "No idle/mains or thermal-ceiling qualification; temperature visibility is reported per receipt.",
+    "Loader includes proot/conversion/cache effects; cold cache and native Android cost are not isolated.",
+    "Generation clocks have 1ms resolution and include output overhead."
+  ]
+}

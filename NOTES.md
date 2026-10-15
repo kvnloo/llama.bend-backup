@@ -687,3 +687,14 @@ The released model, reduction order, cache API and proofs remain unchanged. Neit
 the grouped reader was promoted; unreadable temperature and unisolated proot/cache loading remain explicit limits.
 Renan Vinícius (@nuxyel) retains credit for the original implementation, proofs and upstream baselines.
 
+
+## 2026-10-15: original-generator worker confirmation (OMP-collected)
+
+The phone session now allowed all eight CPUs. A separate comparison deliberately retained the old four-core mask
+to isolate eight-worker oversubscription against four workers, using the same original executable and reference
+tokens. Both paired decode gates remained false despite favorable medians; no default was promoted and no
+full-eight-core optimum or thermal ceiling was established.
+
+The [continuation report](bench/phone/2026-10-15/REPORT.md) retains all pairs, source/native-log/oracle hashes,
+the changed preflight context, strict acceptance regressions and offline reproduction. The original corpus and
+publication refs remain unchanged. Renan Vinícius (@nuxyel) retains credit for the original model, proofs and baselines.

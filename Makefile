@@ -49,6 +49,9 @@ media:            ## regenerate the README images from docs/media/outputs/ and n
 	scripts/make_media.sh
 
 phone-check:      ## diagnostic contracts and experiment proofs; no timed runs or model downloads
+	mkdir -p .scratch
 	$(PY) -m unittest discover -s reference -p 'test_phone*.py' -v
 	$(PY) -m unittest discover -s reference -p test_latency_report.py -v
+	TMPDIR=$(CURDIR)/.scratch $(PY) -m unittest discover -s reference -p 'test_campaign*.py' -v
+	TMPDIR=$(CURDIR)/.scratch $(PY) -m unittest discover -s reference -p 'test_autoresearch*.py' -v
 	for f in demo/phone_gen.bend demo/phone_matvec.bend demo/phone_blocks.bend; do bend $$f --verdict || exit $$?; done

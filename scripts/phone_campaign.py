@@ -132,6 +132,22 @@ def run_confirm(rng, cooldown):
             print(json.dumps({"tokens": tokens, "pair": pair, "arms_ms": results}), flush=True)
 
 
+def run_thread_confirm(rng, cooldown):
+    destination = OUT / "thread-confirm.jsonl"
+    if destination.exists() and destination.stat().st_size:
+        raise ValueError("preserve the existing thread-confirm campaign before running another")
+    print(json.dumps({"controlThreads": 8, "candidateThreads": 4, "cpus": CPUS,
+                      "scope": "same original generator; imposed four-core mask, not full-phone optimum"}), flush=True)
+    for tokens in (128, 512):
+        for pair in range(5):
+            order = [("A", 8), ("B", 4)]
+            rng.shuffle(order)
+            for arm, threads in order:
+                trial("thread-confirm",
+                      generation(f"confirm-{tokens}-pair{pair}-{arm}", threads, CPUS,
+                                 count=tokens, expected=ORACLES / "decode512.ids"), cooldown)
+
+
 def run_prefill(cooldown):
     cases = json.loads((ORACLES / "prompts.json").read_text())
     candidate = best_adaptive()
@@ -145,7 +161,7 @@ def run_prefill(cooldown):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("affinity", "matvec", "memory", "adaptive", "confirm", "prefill"))
+    parser.add_argument("phase", choices=("affinity", "matvec", "memory", "adaptive", "confirm", "prefill", "thread-confirm"))
     parser.add_argument("--seed", type=int, default=20261014)
     parser.add_argument("--cooldown", type=float, default=1.0,
                         help="fixed pause, not proof of thermal recovery")
@@ -164,6 +180,8 @@ def main():
         run_adaptive(rng, args.cooldown)
     elif args.phase == "confirm":
         run_confirm(rng, args.cooldown)
+    elif args.phase == "thread-confirm":
+        run_thread_confirm(rng, args.cooldown)
     else:
         run_prefill(args.cooldown)
 

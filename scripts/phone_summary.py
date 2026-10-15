@@ -90,12 +90,65 @@ def summarize(directory: Path) -> dict:
                         "Single-sample exploration selects candidates; only paired confirmation tests a win."]}
 
 
+def thread_confirmation(file: Path) -> dict:
+    """Confirm only worker count changes, not binaries, masks or prompts."""
+    data = file.read_bytes()
+    rows = [json.loads(line) for line in data.splitlines()]
+    tags = {f"confirm-{tokens}-pair{pair}-{arm}"
+            for tokens in (128, 512) for pair in range(5) for arm in ("A", "B")}
+    if len(rows) != 20 or {row["tag"] for row in rows} != tags:
+        raise ValueError("thread confirmation needs exactly five A/B pairs at both lengths")
+    baseline = rows[0]
+    fields = ("environment", "executableSha256", "sourceHead", "sourceHashes",
+              "requestedCpus", "prompt_tokens")
+    if baseline["environment"] != "Android / Arch ARM proot" or baseline["requestedCpus"] != [0, 1, 4, 5]:
+        raise ValueError("thread confirmation requires the fixed original four-core mask")
+    common_command = None
+    for row in rows:
+        if any(row[key] != baseline[key] for key in fields):
+            raise ValueError("mixed executable, source, affinity or prompt metadata")
+        _, count, _, arm = row["tag"].split("-")
+        tokens = int(count)
+        threads = 8 if arm == "A" else 4
+        if (row["threads"] != threads or row["tokens"] != tokens
+                or len(row["generated_ids"]) != tokens or len(row["logit_bits"]) != tokens
+                or row["mode"] != "generation" or row["correctness"] != "reference-token-identical"
+                or row["initialAffinity"] != baseline["requestedCpus"]):
+            raise ValueError("wrong worker arm, token count or generation contract")
+        command = row["command"]
+        if command[:2] == ["stdbuf", "-oL"]:
+            command = command[2:]
+        if (len(command) != 6 or Path(command[0]).name != "gen" or command[1:3] != ["--threads", str(threads)]
+                or command[-1] != str(tokens)):
+            raise ValueError("thread confirmation must use only the original generator")
+        signature = (command[0], command[3], command[4])
+        if common_command is not None and signature != common_command:
+            raise ValueError("mixed generator, model directory or prompt")
+        common_command = signature
+    return {
+        "environment": baseline["environment"], "acceptedTrials": len(rows),
+        "recordSha256": hashlib.sha256(data).hexdigest(),
+        "comparison": {"controlThreads": 8, "candidateThreads": 4,
+                       **{key: baseline[key] for key in fields if key != "environment"}},
+        "confirm": [paired(rows, tokens) for tokens in (128, 512)],
+        "limitations": [
+            "Fixed CPUs 0,1,4,5: eight workers oversubscribe this imposed mask, not the whole phone.",
+            "Current preflight allowed CPUs 0-7; this does not measure the best full-eight-core configuration.",
+            "No idle/mains or thermal-ceiling qualification; temperature visibility is reported per receipt.",
+            "Loader includes proot/conversion/cache effects; cold cache and native Android cost are not isolated.",
+            "Generation clocks have 1ms resolution and include output overhead.",
+        ],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", nargs="?", type=Path, default=ROOT / ".scratch/phone")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--thread-confirm", type=Path,
+                        help="analyze a standalone original-generator 8-vs-4-worker JSONL")
     args = parser.parse_args()
-    result = summarize(args.directory)
+    result = thread_confirmation(args.thread_confirm) if args.thread_confirm else summarize(args.directory)
     text = json.dumps(result, indent=2) + "\n"
     if args.output:
         args.output.write_text(text)

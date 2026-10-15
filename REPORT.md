@@ -162,3 +162,27 @@ checks. Both conservative decode gates remained false; no production default was
 corpus and original two branch refs remain intact, and old summary output was verified byte-identical.
 These trials are separate from the historical 249-trial corpus, bringing retained campaign trials to 269
 without claiming additional distinct matrix configurations or thermal qualification.
+
+## Evidence-guided autoresearch setup
+
+Live downstream issues/comments and draft PR #4 were checked before choosing the continuing search. The inspected
+PR head is `4efda835bc4cba8240aed7d3b1fcec3b5b96ffe2`; its runner and completeness-aware primary-metric summary
+were reused, with phone affinity/resource/pause/stop controls. The completed remote synthetic sweep, rejected
+prefill/loader/two-thread-layer policies and blocked packed-model lane are not repeated.
+
+Tested autoresearch code head: `96cdb8a9561654e06c85992bac09ad7af904ec54`, local branch `perf/phone-autoresearch`.
+[`AUTORESEARCH.md`](bench/phone/AUTORESEARCH.md) gives the bounded novel phone search, exact controls and limits.
+The implementation retains proofs and native mathematical binaries, uses frozen model/oracle/source hashes,
+requires fresh complete confirmation and independent replication at both token lengths, and never changes defaults.
+The final integrated `make phone-check` passed 67 behavior tests and all three existing proof verdicts.
+
+Initial setup smokes passed. A duplicate-service fix required a distinct frozen run; that run then stopped on an
+actual eight-to-six-core Android affinity change during screening. No failed pair was hidden or counted as a win.
+The continuing plan explicitly budgets CPUs 0,1,4,5 and isolates head-only/attention-only/layer-only mechanisms.
+Prior logs remain separate; actual continuing-run startup and service details are recorded after execution.
+
+The stable-budget startup checkpoint completed ten accepted native evaluations across separate smoke and resume
+invocations. Head-only screening was rejected (0.39% median paired total-wall saving, one -3.73% pair), and its
+dependent tweaks were skipped. [`autoresearch-startup.json`](bench/phone/autoresearch-startup.json) preserves the
+verified checkpoint; the continuing persistent service `PhoneLlamaAutoresearch` then passed a new native
+attention-only child. No confirmation, replication or qualified speedup is inferred from these startup samples.

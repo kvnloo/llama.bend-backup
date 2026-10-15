@@ -131,3 +131,11 @@ its previous output, verified byte-for-byte against the archived corpus.
 
 No wrapper loader or mathematical kernel is changed for this comparison. Results still include proot and output
 overhead; a paired decode threshold is not thermal qualification or permission to publish.
+
+## Continuing evidence-guided evaluation
+
+[`AUTORESEARCH.md`](AUTORESEARCH.md) documents the local resumable evaluation loop, the live downstream issue/PR
+reconnaissance that determines its finite search bank, exact correctness/confirmation/replication boundaries,
+resource stops and control commands. It reuses downstream PR #4's reviewed runner rather than repeating the
+completed synthetic sweep or reviving failed prefill/loader/packed-model lanes. No source mutation, production
+default change or remote write is automated.

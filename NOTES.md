@@ -698,3 +698,16 @@ full-eight-core optimum or thermal ceiling was established.
 The [continuation report](bench/phone/2026-10-15/REPORT.md) retains all pairs, source/native-log/oracle hashes,
 the changed preflight context, strict acceptance regressions and offline reproduction. The original corpus and
 publication refs remain unchanged. Renan Vinícius (@nuxyel) retains credit for the original model, proofs and baselines.
+
+## 2026-10-15: downstream-informed local autoresearch (OMP-collected)
+
+The live issue discussions and PR #4 closeout define the next work: reuse the reviewed frozen runner/summary,
+exclude completed or failed mechanisms, and evaluate newly available phone affinity plus the proposed head-only
+policy. Existing Bend arithmetic/proofs/binaries remain unchanged. Screening only admits fresh prespecified
+confirmation; complete 128/512-token primary-wall gates and independent replication precede any bounded local
+qualification. No result automatically changes a default or authorizes publication.
+
+[`AUTORESEARCH.md`](bench/phone/AUTORESEARCH.md) records exact sources, controls, finite search/deadline/resource
+limits and the unavailable thermal guarantee. New process/state regressions plus imported reviewed tests are part
+of `make phone-check`; real smoke/screen receipts remain distinct from fixture executions and prior campaigns.
+Renan Vinícius (@nuxyel) retains credit for the original model, proofs and upstream measurements.

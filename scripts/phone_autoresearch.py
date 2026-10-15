@@ -97,13 +97,21 @@ def candidate_bank(allowed, prime):
         if efficient:
             add('efficiency-affinity', 'memory-bandwidth throughput without prime-core work migration',
                 {'threads': len(efficient), 'cpus': efficient})
-        head_control = {'threads': len(prime), 'cpus': prime, 'opts': [0, 0, 0, 0]}
-        add('prime-head-only-five', 'closeout-proposed head-only scheduling; layers and attention remain sequential',
-            {'threads': len(prime), 'cpus': prime, 'opts': [0, 5, 0, 0]}, head_control)
+    pair = prime[:2] if len(prime) >= 2 else allowed[-2:]
+    if len(pair) == 2:
+        prefix = 'prime' if prime else 'budget'
+        head_control = {'threads': 2, 'cpus': pair, 'opts': [0, 0, 0, 0]}
+        parent = f'{prefix}-head-only-five'
+        add(parent, 'closeout-proposed head-only scheduling; layers and attention remain sequential',
+            {'threads': 2, 'cpus': pair, 'opts': [0, 5, 0, 0]}, head_control)
         for depth in (2, 4, 6):
-            add(f'prime-head-only-{depth}', 'local head-grain neighbor only after independent head-only qualification',
-                {'threads': len(prime), 'cpus': prime, 'opts': [0, depth, 0, 0]}, head_control,
-                parent='prime-head-only-five')
+            add(f'{prefix}-head-only-{depth}', 'head-grain neighbor only after independent parent qualification',
+                {'threads': 2, 'cpus': pair, 'opts': [0, depth, 0, 0]}, head_control, parent=parent)
+        add(f'{prefix}-attention-only', 'isolate attention forks; layer and tied-head bands remain sequential',
+            {'threads': 2, 'cpus': pair, 'opts': [0, 0, 0, 1]}, head_control)
+        add(f'{prefix}-layer-only-one', 'isolate a single layer fork with unchanged sequential head and attention',
+            {'threads': 2, 'cpus': pair, 'opts': [1, 0, 0, 0]}, head_control)
+    if prime:
         for cpu in prime:
             add(f'single-prime-{cpu}', 'newly accessible prime-core serial inference, not an efficiency-core rerun',
                 {'threads': 1, 'cpus': [cpu]})
@@ -159,12 +167,15 @@ def frozen_oracles():
     return oracles, paths
 
 
-def initialize(out):
+def initialize(out, cpus=None):
     require_phone()
     out.mkdir(parents=True, exist_ok=True)
     if (out / 'plan.json').exists():
         raise ValueError('plan exists: use run to resume; do not overwrite evidence')
     hardware = topology()
+    cpu_budget = sorted(parse_cpu_list(cpus)) if cpus else hardware['allowed_cpus']
+    if not cpu_budget or not set(cpu_budget) <= set(hardware['allowed_cpus']):
+        raise ValueError('requested frozen CPU budget is not currently available')
     for name in ('gen', 'phone-gen'):
         native(ROOT / '.scratch' / name)
     checkpoint = json.loads((MODEL / 'phone-oracles/manifest.json').read_text())
@@ -177,7 +188,7 @@ def initialize(out):
     files.update((MODEL / 'w').glob('*.bin'))
     files.update((MODEL / 'hf').glob('*'))
     files = sorted(path for path in files if path.is_file())
-    plan = {'schema': 1, 'hardware': hardware, 'model': str(MODEL), 'prompt': 'Once upon a time',
+    plan = {'schema': 1, 'hardware': hardware, 'cpu_budget': cpu_budget, 'model': str(MODEL), 'prompt': 'Once upon a time',
             'source_head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
             'reviewed_downstream_head': REVIEWED_HEAD,
             'guidance': ['https://github.com/kvnloo/llama.bend/issues/1',
@@ -186,7 +197,7 @@ def initialize(out):
             'excluded': ['failed layer-depth-2/head-5 policy', 'failed four-worker layer-2/head-3 policy',
                          'prefill skipping', 'loader zero-band reuse', 'grouped owned-array reader',
                          'packed compiler/model triage', 'GPU', 'quantization', 'source mutation'],
-            'candidates': candidate_bank(hardware['allowed_cpus'], hardware['prime_cpus']),
+            'candidates': candidate_bank(cpu_budget, sorted(set(hardware['prime_cpus']) & set(cpu_budget))),
             'oracles': oracles, 'inputs': [{'path': str(path), 'sha256': runner.file_hash(path)} for path in files],
             'budget': {'timeout_s': 600, 'memory_mb': 1536, 'min_available_mb': 768,
                        'min_free_mb': 4096, 'max_output_mb': 8, 'poll_s': .2,
@@ -196,7 +207,7 @@ def initialize(out):
     write_json(out / 'plan.json', plan)
     (out / 'plan.sha256').write_text(runner.canonical_hash(plan) + '\n')
     print(json.dumps({'state': 'planned_not_executed', 'candidate_count': len(plan['candidates']),
-                      'out': str(out), 'hardware': hardware}, indent=2), flush=True)
+                      'out': str(out), 'hardware': hardware, 'cpu_budget': cpu_budget}, indent=2), flush=True)
 
 
 def load_plan(out):
@@ -286,13 +297,22 @@ def status(out, value):
     print(json.dumps(value, sort_keys=True), flush=True)
 
 
+def bind_budget(cpus):
+    requested = set(cpus)
+    if not requested or not requested <= os.sched_getaffinity(0):
+        raise ValueError('frozen CPU budget unavailable; preserve this hardware context')
+    os.sched_setaffinity(0, requested)
+    if os.sched_getaffinity(0) != requested:
+        raise ValueError('frozen CPU budget not established')
+
+
 def run(out, batches):
     require_phone()
     with (out / 'service.lock').open('a') as lease:
         fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
         plan = load_plan(out)
-        if set(plan['hardware']['allowed_cpus']) != os.sched_getaffinity(0):
-            raise ValueError('app CPU allowance changed; stop and preregister a new hardware context')
+        # An explicitly imposed budget may remain stable while Android widens its app cpuset.
+        bind_budget(plan['cpu_budget'])
         runner.verify_inputs(plan)
         print(f'AUTORESEARCH_READY {out}', flush=True)
         executed = 0
@@ -318,6 +338,7 @@ def run(out, batches):
             status(out, current | {'state': 'running', 'candidate': candidate['id'], 'stage': stage})
             code = runner.run_manifest(manifest, directory)
             if code:
+                current, _ = inspect(plan, out)
                 status(out, current | {'state': 'halted_failure' if code == 1 else 'blocked_resource_or_stop',
                                       'candidate': candidate['id'], 'stage': stage, 'runner_exit': code})
                 return code
@@ -341,16 +362,19 @@ def main():
     parser.add_argument('command', choices=('init', 'run', 'status', 'stop'))
     parser.add_argument('--out', type=Path, default=ROOT / '.scratch/autoresearch-phone')
     parser.add_argument('--batches', type=int, help='run this many new batches, then stop cleanly; default continues')
+    parser.add_argument('--cpus', help='explicit imposed CPU budget, frozen during init only')
     args = parser.parse_args()
     out = args.out.resolve()
     if args.batches is not None and args.batches < 1:
         parser.error('--batches must be positive')
+    if args.cpus and args.command != 'init':
+        parser.error('--cpus is init-only; a frozen run cannot change its CPU budget')
     def interrupted(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, interrupted)
     try:
         if args.command == 'init':
-            initialize(out)
+            initialize(out, args.cpus)
         elif args.command == 'run':
             return run(out, args.batches)
         elif args.command == 'stop':

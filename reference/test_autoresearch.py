@@ -1,6 +1,7 @@
 """Screening is never confirmation; failed mechanisms cannot be rescued by pooling."""
 from pathlib import Path
 import fcntl
+import os
 import json
 import tempfile
 import signal
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from phone_autoresearch import decision, candidate_bank, load_plan, main
+from phone_autoresearch import decision, candidate_bank, load_plan, main, bind_budget
 from campaign_runner import canonical_hash
 
 
@@ -50,9 +51,27 @@ class ResearchDecisionTests(unittest.TestCase):
         self.assertTrue(any(row['candidate'].get('opts') == [0, 5, 0, 0] for row in bank))
         self.assertFalse(any(row['candidate'].get('opts', [])[:2] == [2, 5] for row in bank))
         with self.assertRaises(ValueError):
-            candidate_bank([0, 1, 4, 5], [])
+            candidate_bank([0], [])
         restricted = candidate_bank([0, 1, 4, 5], [4, 5])
         self.assertTrue(all(set(row['candidate']['cpus']) <= {0, 1, 4, 5} for row in restricted))
+
+    def test_restricted_budget_only_adds_distinct_head_attention_and_layer_isolations(self):
+        bank = candidate_bank([0, 1, 4, 5], [])
+        opts = [row['candidate'].get('opts') for row in bank]
+        self.assertIn([0, 5, 0, 0], opts)
+        self.assertIn([0, 0, 0, 1], opts)
+        self.assertIn([1, 0, 0, 0], opts)
+        self.assertNotIn([2, 5, 0, 0], opts)
+        self.assertTrue(all(set(row['candidate']['cpus']) <= {0, 1, 4, 5} for row in bank))
+
+    def test_budget_can_be_narrower_than_current_app_allowance_without_widening(self):
+        before = os.sched_getaffinity(0)
+        self.addCleanup(os.sched_setaffinity, 0, before)
+        budget = sorted(before)[:1]
+        bind_budget(budget)
+        self.assertEqual(os.sched_getaffinity(0), set(budget))
+        with self.assertRaises(ValueError):
+            bind_budget([max(before) + 1000])
 
     def test_changed_frozen_plan_is_not_a_resumable_new_experiment(self):
         with tempfile.TemporaryDirectory() as directory:

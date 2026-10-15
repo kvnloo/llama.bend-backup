@@ -175,6 +175,21 @@ def thread_masks(pid):
     except OSError: pass
     return masks
 
+def cpu_pause_seconds(cpu_seconds, elapsed_s, cores, percent):
+    if cores < 1 or not math.isfinite(percent) or not 0 < percent <= 100:
+        raise ValueError('CPU ceiling must be finite, in (0,100], with available cores')
+    return max(0.0, cpu_seconds / (cores * percent / 100) - elapsed_s)
+
+def group_cpu_seconds(pgid):
+    ticks = 0
+    for path in Path('/proc').glob('[0-9]*/stat'):
+        try:
+            if os.getpgid(int(path.parent.name)) != pgid: continue
+            fields = path.read_text().rsplit(')', 1)[1].split()
+            ticks += int(fields[11]) + int(fields[12])
+        except (OSError, ProcessLookupError, IndexError, ValueError): pass
+    return ticks / os.sysconf('SC_CLK_TCK')
+
 def execute(spec, budget, rawbase):
     """Read stdout/stderr concurrently, monitor only this process group, reap via wait4.
 
@@ -193,6 +208,9 @@ def execute(spec, budget, rawbase):
     original = os.sched_getaffinity(0)
     if requested is not None and (not requested or not requested <= original):
         raise ValueError('requested CPUs unavailable')
+    cpu_target = budget.get('cpu_target_pct')
+    cores = len(requested if requested is not None else original)
+    if cpu_target is not None: cpu_pause_seconds(0, 0, cores, cpu_target)
     start = time.monotonic_ns()
     try:
         if requested is not None: os.sched_setaffinity(0, requested)
@@ -204,6 +222,7 @@ def execute(spec, budget, rawbase):
         os.set_blocking(stream.fileno(),False); sel.register(stream,selectors.EVENT_READ,name); files[name]=path.open('xb')
     remaining = b''; first_arrival = None; text_arrival = None; count=0; peak=0; reason=None; exit_info=None; killed_at=None
     observed = set(); phone_samples = []
+    cpu_last = 0.0; cpu_stamp = time.monotonic(); throttled_s = 0.0
     try:
         while sel.get_map() or exit_info is None:
             now=time.monotonic_ns(); elapsed=(now-start)/1e9
@@ -221,6 +240,23 @@ def execute(spec, budget, rawbase):
                     reason='available_memory_budget'
                 if budget.get('deadline_unix') and time.time() >= budget['deadline_unix'] and reason is None:
                     reason='campaign_deadline'
+                if cpu_target is not None and reason is None:
+                    cpu_now = group_cpu_seconds(proc.pid)
+                    stamp = time.monotonic()
+                    pause = cpu_pause_seconds(max(0, cpu_now - cpu_last), stamp - cpu_stamp, cores, cpu_target)
+                    if pause > 0:
+                        try:
+                            os.killpg(proc.pid, signal.SIGSTOP)
+                            paused = time.monotonic()
+                            pause_budget = max(0, budget['timeout_s'] - elapsed)
+                            if budget.get('deadline_unix'):
+                                pause_budget = min(pause_budget, max(0, budget['deadline_unix'] - time.time()))
+                            try: time.sleep(min(pause, pause_budget))
+                            finally:
+                                os.killpg(proc.pid, signal.SIGCONT)
+                                throttled_s += time.monotonic() - paused
+                        except ProcessLookupError: pass
+                    cpu_last, cpu_stamp = cpu_now, time.monotonic()
                 if reason and killed_at is None:
                     try: os.killpg(proc.pid,signal.SIGTERM)
                     except ProcessLookupError: pass
@@ -255,6 +291,8 @@ def execute(spec, budget, rawbase):
             _,status,exit_info=os.wait4(proc.pid,0);proc.returncode=os.waitstatus_to_exitcode(status)
         for f in files.values(): f.flush();os.fsync(f.fileno());f.close()
         sel.close()
+        for stream in (proc.stdout, proc.stderr):
+            if not stream.closed: stream.close()
     return {'returncode':proc.returncode,'stop_reason':reason,'wall_ms':(time.monotonic_ns()-start)/1e6,
             'process_observed_ttft_upper_bound_ms':first_arrival,
             'process_observed_decoded_text_upper_bound_ms':text_arrival,
@@ -263,6 +301,8 @@ def execute(spec, budget, rawbase):
             'host_before':before,'host_after':host_snapshot(),
             'affinity_held': (bool(observed) and all(set(mask) == requested for mask in observed)) if requested is not None else None,
             'observed_affinity_masks': [list(mask) for mask in sorted(observed)], 'phone_samples': phone_samples,
+            'cpu_target_pct':cpu_target,'cpu_throttled_s':throttled_s,
+            'measured_cpu_capacity_pct':100*(exit_info.ru_utime+exit_info.ru_stime)/max(1e-9,(time.monotonic_ns()-start)/1e9)/cores,
             'stdout':str(stdout_path),'stderr':str(stderr_path),
             'stdout_sha256':file_hash(stdout_path),'stderr_sha256':file_hash(stderr_path)}
 

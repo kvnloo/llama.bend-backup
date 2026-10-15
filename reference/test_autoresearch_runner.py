@@ -64,6 +64,19 @@ class AutoresearchRunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan_trials(manifest)
 
+    def test_cpu_ceiling_pauses_real_busy_child_without_altering_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            code = '\n'.join(('import time', 'start=time.process_time()', 'while time.process_time()-start < .2: pass', 'print("ok")'))
+            manifest = self.fixture(root, code)
+            manifest['budget']['cpu_target_pct'] = 50
+            manifest['cases'][0]['variants'][0]['cpus'] = [min(os.sched_getaffinity(0))]
+            self.assertEqual(run_manifest(manifest, root / 'out'), 0)
+            event = json.loads((root / 'out/journal.jsonl').read_text().splitlines()[-1])
+            self.assertGreater(event['cpu_throttled_s'], 0)
+            self.assertEqual(event['cpu_target_pct'], 50)
+            self.assertEqual(event['stdout_sha256'], hashlib.sha256(b'ok\n').hexdigest())
+
 
 if __name__ == '__main__':
     unittest.main()

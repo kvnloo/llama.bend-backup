@@ -120,6 +120,20 @@ def candidate_bank(allowed, prime):
     return bank
 
 
+def full_core_bank(cpus):
+    """Prespecified whole-model band variations; every arm uses the full budget."""
+    cpus = sorted(cpus)
+    if not cpus:
+        raise ValueError('full-core profile requires available CPUs')
+    control = {'threads': len(cpus), 'cpus': cpus, 'opts': [4, 5, 0, 1]}
+    return [{'id': f'full-core-bands-{layer}-{head}',
+             'hypothesis': 'full-core band balance, one scheduling dimension changed',
+             'control': control,
+             'candidate': {'threads': len(cpus), 'cpus': cpus, 'opts': [layer, head, 0, 1]},
+             'parent': None}
+            for layer, head in ((3, 5), (5, 5), (6, 5), (4, 4), (4, 6))]
+
+
 def decision(stage, summary):
     if summary['failures']:
         return 'halt'
@@ -167,7 +181,7 @@ def frozen_oracles():
     return oracles, paths
 
 
-def initialize(out, cpus=None):
+def initialize(out, cpus=None, full_core=False, cpu_target=None):
     require_phone()
     out.mkdir(parents=True, exist_ok=True)
     if (out / 'plan.json').exists():
@@ -188,7 +202,8 @@ def initialize(out, cpus=None):
     files.update((MODEL / 'w').glob('*.bin'))
     files.update((MODEL / 'hf').glob('*'))
     files = sorted(path for path in files if path.is_file())
-    plan = {'schema': 1, 'hardware': hardware, 'cpu_budget': cpu_budget, 'model': str(MODEL), 'prompt': 'Once upon a time',
+    plan = {'schema': 1, 'hardware': hardware, 'cpu_budget': cpu_budget,
+            'profile': 'full-core' if full_core else 'hypotheses', 'model': str(MODEL), 'prompt': 'Once upon a time',
             'source_head': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
             'reviewed_downstream_head': REVIEWED_HEAD,
             'guidance': ['https://github.com/kvnloo/llama.bend/issues/1',
@@ -197,10 +212,11 @@ def initialize(out, cpus=None):
             'excluded': ['failed layer-depth-2/head-5 policy', 'failed four-worker layer-2/head-3 policy',
                          'prefill skipping', 'loader zero-band reuse', 'grouped owned-array reader',
                          'packed compiler/model triage', 'GPU', 'quantization', 'source mutation'],
-            'candidates': candidate_bank(cpu_budget, sorted(set(hardware['prime_cpus']) & set(cpu_budget))),
+            'candidates': full_core_bank(cpu_budget) if full_core else candidate_bank(cpu_budget, sorted(set(hardware['prime_cpus']) & set(cpu_budget))),
             'oracles': oracles, 'inputs': [{'path': str(path), 'sha256': runner.file_hash(path)} for path in files],
             'budget': {'timeout_s': 600, 'memory_mb': 1536, 'min_available_mb': 768,
                        'min_free_mb': 4096, 'max_output_mb': 8, 'poll_s': .2,
+                       'cpu_target_pct': cpu_target,
                        'deadline_unix': time.time() + 12 * 3600},
             'max_trials': 240, 'cooldown_s': 30, 'batch_pause_s': 120,
             'lock': str(ROOT.parent / '.llama-bend-benchmark.lock'), 'seed': 20261015}
@@ -363,18 +379,25 @@ def main():
     parser.add_argument('--out', type=Path, default=ROOT / '.scratch/autoresearch-phone')
     parser.add_argument('--batches', type=int, help='run this many new batches, then stop cleanly; default continues')
     parser.add_argument('--cpus', help='explicit imposed CPU budget, frozen during init only')
+    parser.add_argument('--full-core', action='store_true', help='init-only: every arm uses every budgeted CPU and matching workers')
+    parser.add_argument('--cpu-target-pct', type=float, help='init-only best-effort CPU ceiling, not a utilization guarantee')
     args = parser.parse_args()
     out = args.out.resolve()
     if args.batches is not None and args.batches < 1:
         parser.error('--batches must be positive')
     if args.cpus and args.command != 'init':
         parser.error('--cpus is init-only; a frozen run cannot change its CPU budget')
+    if (args.full_core or args.cpu_target_pct is not None) and args.command != 'init':
+        parser.error('CPU profile/ceiling is frozen at init')
+    cpu_target = args.cpu_target_pct if args.cpu_target_pct is not None else (95 if args.full_core else None)
+    if cpu_target is not None:
+        runner.cpu_pause_seconds(0, 0, 1, cpu_target)
     def interrupted(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, interrupted)
     try:
         if args.command == 'init':
-            initialize(out, args.cpus)
+            initialize(out, args.cpus, args.full_core, cpu_target)
         elif args.command == 'run':
             return run(out, args.batches)
         elif args.command == 'stop':

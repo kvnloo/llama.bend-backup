@@ -186,3 +186,16 @@ invocations. Head-only screening was rejected (0.39% median paired total-wall sa
 dependent tweaks were skipped. [`autoresearch-startup.json`](bench/phone/autoresearch-startup.json) preserves the
 verified checkpoint; the continuing persistent service `PhoneLlamaAutoresearch` then passed a new native
 attention-only child. No confirmation, replication or qualified speedup is inferred from these startup samples.
+
+## User-selected full-core95 profile
+
+At the user's request, the earlier two-worker loop was stopped cleanly and a distinct frozen plan was created
+at `.scratch/autoresearch-full-core95`. Code head `ba85e0d351e30b67ad1a5a4642ca7740d41d403f` adds a full-core
+profile and measured best-effort process-group CPU ceiling. All compared arms use eight workers and CPUs 0–7.
+The 95% ceiling is not a utilization guarantee, dummy load, system-wide cap or thermal bypass.
+
+Final checks: 71 behavior tests and three proof verdicts passed, including real busy-child pause/output integrity.
+Two native full-core smokes passed exact numerical/text and affinity checks. Their actual whole-trial utilization
+was 29.27% / 28.28%, with no throttling needed; no sustained-95% or performance-win claim is made.
+Persistent replacement service `PhoneLlamaFullCore95` continued into screening and passed a new native warmup.
+The [control guide](bench/phone/AUTORESEARCH.md) records commands and unchanged safety limits.

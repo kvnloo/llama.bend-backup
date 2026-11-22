@@ -1,5 +1,8 @@
 # Evidence-guided phone autoresearch
 
+**Four-core95 campaign completed:** `.scratch/autoresearch-four-core95`, 98 finished trials, all five candidates rejected.
+The service exited normally (code 0); the final closeout section supersedes earlier running-service descriptions.
+
 Local configuration research, not a promise of a global optimum or an autonomous source-writing agent.
 Model/proof/upstream baseline credit: **Renan Vinícius (@nuxyel)**. Phone observations are OMP-collected and
 must be labeled **Android / Arch ARM proot**. Nothing in this loop publishes, comments, merges, changes a provider,
@@ -96,7 +99,8 @@ It cannot exclude unrelated Android activity. New masks measure configuration po
 
 ## Commands from repository root
 
-The continuing run lives in `.scratch/autoresearch-stable-budget`; raw logs, journals and weight hashes stay local.
+The earlier restricted run lives in `.scratch/autoresearch-stable-budget` and is now stopped; its commands below
+describe that historical plan. Use the full-core95 controls in the final section for the current user-selected profile.
 Use the existing `reference/.venv/bin/python`; do not run setup or duplicate the tool/model environment.
 
 ```sh
@@ -156,3 +160,74 @@ Final verification: **67 behavior tests** (35 imported campaign, 20 existing pho
 all three existing experiment proof verdicts passed. Tests include fail-fast child failure, wrong/missing/tampered
 evidence, real affinity inheritance/restoration, changed frozen plans, duplicated-service rejection without progress
 corruption, restricted-budget dispatch, incomplete confirmation and independent-replication decisions.
+
+## User-requested full-core, 95% CPU ceiling
+
+The two-worker service was stopped cleanly at the user's request. Its records and frozen plan remain intact.
+The replacement plan is `.scratch/autoresearch-full-core95`, initialized on CPUs 0–7. Both control and candidate
+use **eight workers and all eight CPUs**; five prespecified layer/head-band variations test parallel work balance.
+This does not repeat the earlier eight-versus-four-worker comparison or mix its incomplete records.
+
+The user requested 95%. This is implemented as a **best-effort benchmark CPU-time ceiling**, normalized by the
+number of budgeted cores, not a utilization guarantee or a system-wide limiter. The watchdog samples process-group
+CPU time and briefly SIGSTOP/SIGCONTs only its own child group when it exceeds the window budget. It never injects
+dummy work. Loading, serial portions, memory stalls and ordinary safety pauses can make actual utilization much
+lower. Other Android apps are not limited. Kernel scheduling latency and sampling permit short overshoots.
+
+`cpu_target_pct`, `cpu_throttled_s` and measured whole-trial `measured_cpu_capacity_pct` are retained in raw receipts.
+Timing includes the limiter's overhead and pauses inside a child, identically configured for both arms; results
+must not be compared directly with uncapped historical batches. No governor, root or thermal-protection change.
+If Android withdraws a required core, the existing affinity guard still stops rather than hiding the change.
+
+```sh
+RUN=.scratch/autoresearch-full-core95
+# Creation was already executed; do not overwrite the existing frozen plan.
+# python scripts/phone_autoresearch.py init --out "$RUN" --full-core --cpu-target-pct 95
+reference/.venv/bin/python scripts/phone_autoresearch.py status --out "$RUN"
+reference/.venv/bin/python scripts/phone_autoresearch.py stop --out "$RUN"
+```
+
+Fresh plans support `--full-core --cpu-target-pct 95` at init only. Existing timeout/RSS/free-memory/disk/output,
+30-second child pauses, 120-second automatic batch pauses, 12-hour/240-trial cap and exact correctness gates remain.
+The cap is not a thermal ceiling; temperature telemetry remains unavailable. The mathematical binaries/proofs
+are unchanged. Final `make phone-check` passed 71 behavior tests and all three proof verdicts, including a real
+busy-child pause/output-integrity regression and full-core allocation/95%-budget boundary tests.
+
+Full-core95 was exercised at code `ba85e0d351e30b67ad1a5a4642ca7740d41d403f`: both 32-token native smokes passed
+exact IDs/bits/text and observed CPUs 0–7. The limiter ceiling was 95%; neither trial required a CPU pause.
+
+| Smoke arm | Measured whole-trial CPU capacity utilization | Limiter pause seconds |
+| --- | ---: | ---: |
+| Candidate, eight workers | 29.27% | 0 |
+| Control, eight workers | 28.28% | 0 |
+
+These measurements include loading and are **not** a claim of sustained 95% utilization. They are correctness
+smokes, not a speedup gate. Replacement persistent service `PhoneLlamaFullCore95` was started and observed passing
+a fresh full-core screening warmup. The old `PhoneLlamaAutoresearch` service exited cleanly after STOP.
+
+## Approved fallback after Android withdrew eight-core access
+
+The eight-core95 service subsequently stopped with `affinity_changed`; its partial screen is retained, not retried
+or selected. The user explicitly chose the four-core pool with a 95% ceiling rather than waiting for stable
+eight-core access. Replacement `PhoneLlamaFourCore95` uses four workers on CPUs 0,1,4,5, with the same 95% ceiling,
+five frozen band hypotheses, correctness gates and safety limits. Its first native model child passed and the
+service was marked persistent. This is 95% of the four-core benchmark budget, not 95% of the entire phone.
+
+Current controls:
+
+```sh
+reference/.venv/bin/python scripts/phone_autoresearch.py status --out .scratch/autoresearch-four-core95
+reference/.venv/bin/python scripts/phone_autoresearch.py stop --out .scratch/autoresearch-four-core95
+```
+
+## Four-core95 closeout
+
+At 2026-10-15T15:33:52Z, `PhoneLlamaFourCore95Afternoon` exited normally with code 0 after exhausting the frozen
+five-candidate bank. The final status records 98 finished trials. Candidates 3-5 and 4-6 were rejected at
+confirmation; 5-5, 6-5 and 4-4 were rejected at screening. The final 4-6 confirmation completed all 24 planned
+evaluations with no missing trial keys and no recorded failures. No candidate qualified for independent
+replication or promotion; production defaults remain unchanged.
+
+This is a completed negative-result campaign, not a crash or a continuous-load service. Do not restart the bank
+to seek favorable samples. Frozen plans, journals, interruption artifacts and summaries remain at the original
+run path. The 95% setting was a four-core process-group ceiling, not evidence of sustained 95% whole-phone use.

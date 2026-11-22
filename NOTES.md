@@ -711,3 +711,11 @@ qualification. No result automatically changes a default or authorizes publicati
 limits and the unavailable thermal guarantee. New process/state regressions plus imported reviewed tests are part
 of `make phone-check`; real smoke/screen receipts remain distinct from fixture executions and prior campaigns.
 Renan Vinícius (@nuxyel) retains credit for the original model, proofs and upstream measurements.
+
+## 2026-10-15: user-requested full-core95 evaluation (OMP-collected)
+
+The former two-worker service stopped cleanly. A separate full-core plan uses every currently allowed CPU with
+matching worker counts and a best-effort 95% benchmark CPU-time ceiling. It preserves masks, resource guards,
+pauses, exact oracles and the native mathematical binaries; no root/governor/protection bypass or dummy load.
+Two full-core smokes and a live screening warmup passed. Whole-trial utilization remained below the ceiling;
+this is not a claim of sustained 95% CPU use. Details and controls are in `bench/phone/AUTORESEARCH.md`.
